@@ -262,3 +262,79 @@ Firestore Sync	✅ Still Working	24 observations received
     -->Confirms Room database connection
     -->Displays observation counts
     -->Runs silently without affecting app performance
+
+===============================================================
+Hard Location (GPS Fusion) - Enhanced Location Accuracy
+===============================================================
+#### 📍 Purpose
+Gorilla tracking requires precise location data, but GPS signals are notoriously unreliable under dense forest canopies. This implementation combines multiple location providers to deliver the most accurate coordinates possible when rangers log a sighting, ensuring that conservation teams can reliably locate and track gorilla groups.
+
+#### 🔧 Technical Approach
+- **Fused Location Provider:** Uses `expo-location` with `Location.Accuracy.Balanced` (equivalent to Android's `PRIORITY_BALANCED_POWER_ACCURACY`), which balances power consumption with location accuracy
+- **Fallback Mechanism:** Implements `getLastKnownPositionAsync()` as a fallback when GPS signal is weak or unavailable
+- **Accuracy Comparison:** Compares accuracy radii between current and last known locations, automatically selecting the most accurate source
+- **Confidence Indicator:** Displays a real-time accuracy meter showing both the margin of error (in meters) and the location source (GPS or Last Known)
+
+#### 📂 Implementation Location
+**File:** `app/tracking/index.jsx`
+**Key Function:** `useEffect` location initialization (lines 80-120)
+
+===============================================================
+Connectivity Background Sync - Automatic Offline-Online Sync
+===============================================================
+🌐 Purpose
+Rangers work in areas with intermittent connectivity. This implementation ensures that no data is lost when offline, and automatically synchronizes all observations when a connection is restored—without requiring manual intervention or battery-draining polling.
+
+🔧 Technical Approach
+-->Event-Driven Sync: Uses NetInfo.addEventListener() to detect network state changes (no polling, battery efficient)
+-->Automatic Upload: When device transitions from offline to online, syncNow() is triggered automatically
+-->Offline Queue: Unsynced observations are stored locally in AsyncStorage with a synced: false flag
+-->Background Task: Optional background fetch registered for Android (runs every 15 minutes) to sync even when app is closed
+
+📂 Implementation Location
+Main Sync Logic: app/contexts/ObservationContext.jsx - syncNow() function
+Network Listener: app/contexts/ObservationContext.jsx - useEffect watching NetInfo
+Background Sync: app/backgroundSync.js (Android only)
+
+✅ How to Test
+-->Open the Tracking (Map) tab
+-->Locate the accuracy badge at the top of the screen
+-->Observe the accuracy reading (e.g., "Accuracy: 15m • GPS")
+-->In areas with poor GPS signal, the system will fall back to last known location
+-->The badge will update to show the source as "Last Known"
+
+✅ How to Test
+-->Turn off Wi-Fi/Data on your device
+-->Add a new gorilla sighting (it will show a "Pending Sync" orange badge)
+-->Turn on Wi-Fi/Data
+-->The observation will automatically sync and change to a "Synced" green badge
+-->Pull down to refresh the list to manually trigger sync at any time
+-->Check the home screen for sync status indicators
+
+============================================================
+Offline Image Capture - Local Storage & Storage Management
+============================================================
+📸 Purpose
+Rangers need to document gorillas with photographs even when offline. This implementation allows multiple photos per sighting, stores them locally on the device, and actively manages storage space to prevent the device from filling up during long expeditions in the field.
+
+🔧 Technical Approach
+-->Local Image Storage: Photos are saved to the app's document directory using expo-file-system
+-->Multiple Photos Support: Rangers can take multiple photos per sighting, all stored locally as URIs
+-->Storage Space Monitoring: Uses getFreeDiskStorageAsync() to check available space and warns when below 50MB
+-->Image Gallery Preview: Horizontal scrollable gallery showing all captured photos with ability to remove individual images
+-->Offline-First Design: No cloud storage required—images remain on device, eliminating data costs and ensuring offline access
+
+📂 Implementation Location
+-->Camera Function: app/tracking/index.jsx - takePhoto() function
+-->Storage Check: app/utils/storageHelper.js - checkFreeSpace() function
+-->Image Gallery UI: Tracking screen modal showing photo previews
+
+✅ How to Test
+-->Open the Tracking (Map) tab
+-->Tap the green + button to add a new sighting
+-->Fill in gorilla details and tap "Take Photo"
+-->Take a photo—it will appear in the gallery below
+-->Take multiple photos to test the gallery
+-->Tap the X button on any photo to remove it
+-->Save the observation—all photos are stored locally on the device
+-->Low storage warning appears automatically when space is low
